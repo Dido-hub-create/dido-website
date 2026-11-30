@@ -3,13 +3,14 @@ import {archivedRace,countdownText} from './races.mjs';
 export function initializeRaceWidgets(root=document){
  root.querySelectorAll('[data-races-widget]').forEach(widget=>{
   let limit=3;const more=widget.querySelector('[data-race-more]');
+  const isDetail=widget.hasAttribute('data-race-detail');
   function update(){
    const archive=widget.querySelector('[data-race-group="archive"]');
    widget.querySelectorAll('[data-race]').forEach(card=>{
     const race=JSON.parse(card.dataset.race||'{}'),past=archivedRace(race);
     const counter=card.querySelector('[data-countdown]');if(counter)counter.textContent=countdownText(race);
     const result=card.querySelector('[data-completed-results]');if(result)result.hidden=!past;
-    if(past){
+    if(past&&!isDetail){
      if(archive&&!archive.contains(card)){
       const template=card.querySelector('[data-archive-template]');
       if(template){archive.prepend(template.content.firstElementChild.cloneNode(true));card.remove();}
