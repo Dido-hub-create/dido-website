@@ -3,6 +3,7 @@ import { rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { assertNoPublicGpx, assertGeneratedGpx, assertGeneratedAnalysis, writeGpxHeaders } from "./src/lib/running.mjs";
 import { clearSocialImages } from "./src/lib/social.mjs";
+import { assertNoPublicGpsExif } from "./src/lib/image-privacy.mjs";
 export default defineConfig({
   // Test projects share node_modules, but must never share content data stores.
   cacheDir: "./.astro/cache",
@@ -18,9 +19,10 @@ export default defineConfig({
           clearSocialImages();
           assertNoPublicGpx();
         },
-        "astro:build:done": () => {
+        "astro:build:done": async () => {
           assertGeneratedGpx();
           assertGeneratedAnalysis();
+          await assertNoPublicGpsExif(resolve("dist"));
           writeGpxHeaders();
         },
       },

@@ -18,7 +18,11 @@ test('race archive: real local fixture build, responsive cards, 3+3 disclosure, 
    if(i===7){data.notes='Тестови бележки';data.gallery=['/images/dido-mountain-hero.webp'];data.cover='/images/dido-mountain-hero.webp';data.route='src/content/routes/kaylaka-21km-2026.json';data.post='src/content/posts/'+post;data.officialUrl='https://example.org';}
    writeFileSync(join(fixture,`src/content/races/fixture-${i}.json`),JSON.stringify(data));
   }
-  writeFileSync(join(fixture,'src/content/races/fixture-upcoming.json'),JSON.stringify({title:'Бъдещ тестов старт',publicationStatus:'published',status:'confirmed',date:'2099-01-01',startTime:'10:00',result:'9:59:59',rankings:{overall:{place:1,total:100}}}));
+  writeFileSync(join(fixture,'src/content/races/fixture-upcoming.json'),JSON.stringify({
+   title:'Бъдещ тестов старт',publicationStatus:'published',status:'confirmed',date:'2099-01-01',startTime:'10:00',timeZone:'Europe/Sofia',
+   result:'9:59:59',rankings:{overall:{place:1,total:100}},notes:'Бележки за предстоящия старт',
+   gallery:['/images/dido-mountain-hero.webp'],route:'src/content/routes/kaylaka-21km-2026.json',post:'src/content/posts/'+post
+  }));
   const build=spawnSync(process.execPath,['node_modules/astro/bin/astro.mjs','build'],{cwd:fixture,encoding:'utf8',env:{...process.env,ASTRO_TELEMETRY_DISABLED:'1'},timeout:90000});assert.equal(build.status,0,(build.stdout+build.stderr).slice(-4000));
   const dist=join(fixture,'dist'),mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
   server=createServer((req,res)=>{try{let file=resolve(dist,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!file.startsWith(dist+'/'))throw Error();if(existsSync(file)&&statSync(file).isDirectory())file=join(file,'index.html');res.setHeader('Content-Type',mime[extname(file)]||'application/octet-stream');res.end(readFileSync(file));}catch{res.statusCode=404;res.end('Not found');}});
@@ -40,7 +44,27 @@ test('race archive: real local fixture build, responsive cards, 3+3 disclosure, 
    await page.goto(origin+'/byagane/sastezaniya/fixture-7/');assert.equal(await page.locator('.official-time:visible strong').textContent(),'2:11:13');assert.equal(await page.locator('.ranking-panel:visible').count(),3);assert.ok(await page.locator('a[href="/byagane/marshruti/kaylaka-21km-2026/"]').count());assert.ok(await page.locator('.running-gallery a').count());assert.ok((await page.locator('.running-notes').textContent()).includes('Тестови бележки'));assert.equal(await page.locator('[data-race-more]').count(),0);assert.ok(await page.locator('a[href="https://example.org/"]').count());assert.ok(await page.locator('a[href^="/posts/"]').count());
    await page.goto(origin+'/byagane/sastezaniya/fixture-upcoming/');assert.equal(await page.locator('.official-time:visible').count(),0);
    if(width===390){
-    await page.clock.install({time:new Date('2099-01-01T21:59:30Z')});await page.goto(origin+'/byagane/sastezaniya/');assert.equal(await page.locator('[data-race-group="upcoming"] > .race-card').count(),1);
+    const detail=origin+'/byagane/sastezaniya/fixture-upcoming/';
+    await page.clock.install({time:new Date('2099-01-01T21:59:30Z')});
+    await page.goto(detail);
+    const card=page.locator('#race-fixture-upcoming');
+    const assertDetails=async()=>{
+     assert.equal(await card.isVisible(),true);
+     assert.equal(await card.locator('.running-notes').textContent(),'Бележки за предстоящия старт');
+     assert.equal(await card.locator('.running-gallery a').first().isVisible(),true);
+     assert.equal(await card.locator('a[href="/byagane/marshruti/kaylaka-21km-2026/"]').isVisible(),true);
+     assert.equal(await card.locator('a[href^="/posts/"]').isVisible(),true);
+    };
+    await assertDetails();
+    assert.equal(await card.locator('.official-time').isVisible(),false);
+    await page.clock.fastForward(61000);
+    await assertDetails();
+    assert.equal(await card.locator('.official-time:visible strong').textContent(),'9:59:59');
+    assert.equal(await card.locator('.ranking-panel:visible').count(),1);
+    await page.reload();
+    await assertDetails();
+    assert.equal(await card.locator('.official-time:visible strong').textContent(),'9:59:59');
+    await page.clock.setSystemTime(new Date('2099-01-01T21:59:30Z'));await page.goto(origin+'/byagane/sastezaniya/');assert.equal(await page.locator('[data-race-group="upcoming"] > .race-card').count(),1);
     await page.clock.fastForward(61000);assert.equal(await page.locator('[data-race-group="upcoming"] > .race-card').count(),0);assert.equal(await page.locator('[data-race-group="archive"] > .race-card:visible').count(),3);assert.equal(await page.locator('[data-race-group="archive"] > .race-card').first().getAttribute('id'),'race-fixture-upcoming');assert.equal(await page.locator('#race-fixture-upcoming .official-time strong').textContent(),'9:59:59');assert.ok(await page.locator('#race-fixture-upcoming').evaluate(c=>c.classList.contains('archived-race-card')));
    }
    assert.deepEqual(errors,[]);await context.close();

@@ -375,7 +375,7 @@ const TYPE_ICON = {
   "Kahoot":"🎯","Wordwall":"🧩","YouTube":"▶️","Website":"🌐","Сканиран документ":"🖨️","Изображение":"🖼️","Друг ресурс":"📎"
 };
 const SUBJECT_ICON = {"Математика":"∑","ИТ":"💻"};
-const LS_KEYS = { resources:"teacherHub.resources", topics:"teacherHub.topics", settings:"teacherHub.settings" };
+const LS_KEYS = { data:"teacherHub.data.v1", resources:"teacherHub.resources", topics:"teacherHub.topics", settings:"teacherHub.settings" };
 function schoolYearOptions(){
   const now = new Date();
   const startBase = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear()-1;
@@ -410,6 +410,7 @@ function validateImport(data){
       if(item.grade && !GRADES.includes(item.grade)) throw Error("grade");
       if(item.resourceType && !RESOURCE_TYPES.includes(item.resourceType)) throw Error("type");
       if(item.section && !["learning","admin","personal"].includes(item.section)) throw Error("section");
+      // Older archives may contain custom subjects. Keep them as bounded text.
       for(const key of ["name","description","link","subject","adminCategory","personalCategory","schoolYear","createdAt","updatedAt","lastOpenedAt"]) if(item[key]!=null && typeof item[key]!=="string") throw Error("text");
       for(const [key,value] of Object.entries(item)){
         if(["__proto__","constructor","prototype"].includes(key)) throw Error("key");
@@ -468,29 +469,46 @@ const Store = {
 
   load(){
     try{
-      const r = localStorage.getItem(LS_KEYS.resources);
-      const t = localStorage.getItem(LS_KEYS.topics);
-      const s = localStorage.getItem(LS_KEYS.settings);
-      this.resources = r ? JSON.parse(r) : seedResources();
-      this.topics = t ? JSON.parse(t) : seedTopics();
-      this.settings = s ? Object.assign({theme:"light",sidebarOpenGroups:{},hiddenResourceCols:[],savedViews:[]}, JSON.parse(s)) : this.settings;
-      // Missing keys stay empty until an explicit user change; never overwrite existing browser data on startup.
+      const saved = localStorage.getItem(LS_KEYS.data);
+      const data = saved === null ? {
+        resources: JSON.parse(localStorage.getItem(LS_KEYS.resources) || "null") ?? seedResources(),
+        topics: JSON.parse(localStorage.getItem(LS_KEYS.topics) || "null") ?? seedTopics()
+      } : JSON.parse(saved);
+      if(!Array.isArray(data?.resources) || !Array.isArray(data?.topics)) throw Error("data");
+      this.resources = data.resources;
+      this.topics = data.topics;
     }catch(e){
       this.loadFailed = true;
       toast("Съхранените данни не могат да се прочетат. Не са променени; възстановете чрез Импорт.", "⚠️");
-      this.resources = seedResources();
-      this.topics = seedTopics();
     }
+    try{
+      const settings = localStorage.getItem(LS_KEYS.settings);
+      if(settings) Object.assign(this.settings, JSON.parse(settings));
+    }catch(e){
+      toast("Локалните настройки не могат да се прочетат.", "⚠️");
+    }
+  },
+  replaceData({resources, topics}){
+    // A single setItem either writes both collections or leaves storage unchanged.
+    localStorage.setItem(LS_KEYS.data, JSON.stringify({resources, topics}));
+    this.resources = resources;
+    this.topics = topics;
+    this.loadFailed = false;
   },
   save(){
     if(this.loadFailed){ toast("Записът е спрян за защита на съществуващите данни. Използвайте Импорт.", "⚠️"); return; }
     try{
-      localStorage.setItem(LS_KEYS.resources, JSON.stringify(this.resources));
-      localStorage.setItem(LS_KEYS.topics, JSON.stringify(this.topics));
-      localStorage.setItem(LS_KEYS.settings, JSON.stringify(this.settings));
+      this.replaceData(this);
     }catch(e){
       console.error("Грешка при запис", e);
       toast("Грешка при автозапис — паметта може да е пълна", "⚠️");
+    }
+  },
+  saveSettings(){
+    try{
+      localStorage.setItem(LS_KEYS.settings, JSON.stringify(this.settings));
+    }catch(e){
+      toast("Локалните настройки не могат да се запазят.", "⚠️");
     }
   },
 
@@ -642,7 +660,7 @@ let selectedResourceIds = new Set();
    ============================================================ */
 function toggleGroup(key){
   Store.settings.sidebarOpenGroups[key] = !Store.settings.sidebarOpenGroups[key];
-  Store.save();
+  Store.saveSettings();
   renderSidebar();
 }
 function isGroupOpen(key){ return !!Store.settings.sidebarOpenGroups[key]; }
@@ -817,7 +835,7 @@ function renderTopbar(){
 }
 function toggleTheme(){
   Store.settings.theme = Store.settings.theme==="dark" ? "light" : "dark";
-  Store.save();
+  Store.saveSettings();
   applyTheme();
   renderTopbar();
 }
@@ -1000,11 +1018,11 @@ function pageSubject(grade, subject){
     <div class="breadcrumbs">
       <button data-crumb="dashboard">Табло</button><span class="sep">›</span>
       <button data-crumb="dashboard">Учебни ресурси</button><span class="sep">›</span>
-      <span>${grade}. клас · ${escapeHtml(subject)}</span>
+      <span>${escapeHtml(grade)}. клас · ${escapeHtml(subject)}</span>
     </div>
     <div class="page-head">
       <div>
-        <div class="page-eyebrow">${grade}. клас</div>
+        <div class="page-eyebrow">${escapeHtml(grade)}. клас</div>
         <h1>${SUBJECT_ICON[subject]||""} ${escapeHtml(subject)}</h1>
         <p class="page-sub">${topics.length} теми · ${orphan.length + topics.reduce((s,t)=>s+Store.resources.filter(r=>r.topicId===t.id&&!r.archived).length,0)} ресурса</p>
       </div>
@@ -1031,7 +1049,7 @@ function pageTopic(id){
   const t = Store.topics.find(x=>x.id===id);
   if(!t) return `<div class="empty-state"><h3>Темата не е намерена</h3></div>`;
   const items = Store.resources.filter(r=>r.topicId===id && !r.archived).sort((a,b)=>b.order-a.order);
-  const grouped = {};
+  const grouped = Object.create(null);
   items.forEach(r=>{ (grouped[r.resourceType] = grouped[r.resourceType]||[]).push(r); });
   return `
     <div class="breadcrumbs">
@@ -1052,7 +1070,7 @@ function pageTopic(id){
       </div>
     </div>
     ${items.length ? Object.keys(grouped).map(type=>`
-      <div class="section-title">${typeIcon(type)} ${type} <span class="tag">${grouped[type].length}</span></div>
+      <div class="section-title">${typeIcon(type)} ${escapeHtml(type)} <span class="tag">${grouped[type].length}</span></div>
       <div class="res-grid">${grouped[type].map(r=>resourceCardHtml(r)).join("")}</div>
     `).join("") : `<div class="empty-state"><div class="ee-ico">🧵</div><h3>Темата е празна</h3><p>Добавете презентации, тестове, работни листове или интерактивни ресурси.</p></div>`}
     <div style="margin-top:30px;text-align:right;">
@@ -1069,14 +1087,14 @@ function pageTopics(){
   let list = [...Store.topics];
   if(q) list = list.filter(t=> (t.name+t.description+(t.grade||"")+(t.subject||"")).toLowerCase().includes(q));
   const groups = {};
-  list.forEach(t=>{ const key = t.grade? `${escapeHtml(t.grade)}. клас · ${t.subject||"Без предмет"}` : "Без клас/предмет"; (groups[key]=groups[key]||[]).push(t); });
+  list.forEach(t=>{ const key = t.grade? `${t.grade}. клас · ${t.subject||"Без предмет"}` : "Без клас/предмет"; (groups[key]=groups[key]||[]).push(t); });
   return `
     <div class="page-head">
       <div><div class="page-eyebrow">База знания</div><h1>🧵 Теми</h1><p class="page-sub">${Store.topics.length} образователни комплекта</p></div>
       <button class="btn btn-primary" data-qa="addtopic">+ Нова тема</button>
     </div>
     ${list.length ? Object.keys(groups).map(k=>`
-      <div class="section-title">${k}</div>
+      <div class="section-title">${escapeHtml(k)}</div>
       <div class="tile-grid">${groups[k].map(t=>topicTileHtml(t)).join("")}</div>
     `).join("") : `<div class="empty-state"><div class="ee-ico">🧵</div><h3>Няма намерени теми</h3></div>`}
   `;
@@ -1442,7 +1460,7 @@ function bindTableEvents(){
       const hidden = new Set(Store.settings.hiddenResourceCols||[]);
       if(cb.checked) hidden.delete(key); else hidden.add(key);
       Store.settings.hiddenResourceCols = Array.from(hidden);
-      Store.save();
+      Store.saveSettings();
       renderContent();
     });
   });
@@ -1462,7 +1480,7 @@ function bindTableEvents(){
       e.stopPropagation();
       const id = btn.getAttribute("data-delview");
       Store.settings.savedViews = (Store.settings.savedViews||[]).filter(v=>v.id!==id);
-      Store.save(); renderContent(); toast("Изгледът е изтрит","🗑️");
+      Store.saveSettings(); renderContent(); toast("Изгледът е изтрит","🗑️");
     });
   });
 
@@ -1574,7 +1592,7 @@ function openSaveViewModal(){
     if(!name){ toast("Въведете име за изгледа","⚠️"); return; }
     const view = { id: uid(), name, filters: Object.assign({}, View.fieldFilters), tableFilter: View.tableFilter, incompleteOnly: View.incompleteOnly };
     Store.settings.savedViews = [...(Store.settings.savedViews||[]), view];
-    Store.save();
+    Store.saveSettings();
     toast("Изгледът е запазен","💾");
     close(); renderContent();
   });
@@ -1667,7 +1685,20 @@ function bindSettingsEvents(){
   const imf = document.getElementById("stImportFile"); if(imf) imf.addEventListener("change", handleImportFile);
   const wipe = document.getElementById("stWipe"); if(wipe) wipe.addEventListener("click", ()=>{
     confirmModal("Изчистване на всички данни","Всички ресурси и теми ще бъдат изтрити безвъзвратно от този браузър. Препоръчваме първо да направите експорт.", ()=>{
-      Store.resources = []; Store.topics = []; Store.save(); toast("Всички данни са изчистени","⚠️"); renderContent(); renderSidebar();
+      try{
+        Store.replaceData({resources:[], topics:[]});
+      }catch(e){
+        toast("Данните не можаха да бъдат изчистени.", "⚠️");
+        return;
+      }
+      try{
+        localStorage.removeItem(LS_KEYS.resources);
+        localStorage.removeItem(LS_KEYS.topics);
+        toast("Всички данни са изчистени", "⚠️");
+      }catch(e){
+        toast("Активните данни са изчистени, но старото локално копие не можа да бъде премахнато.", "⚠️");
+      }
+      renderContent(); renderSidebar();
     });
   });
 }
@@ -1694,24 +1725,29 @@ function triggerImport(){
 function handleImportFile(e){
   const file = e.target.files && e.target.files[0];
   if(!file) return;
+  e.target.value = "";
   if(file.size>5*1024*1024){ toast("Файлът е прекалено голям (максимум 5 MB)", "⚠️"); return; }
   const reader = new FileReader();
   reader.onload = ()=>{
+    let data;
     try{
-      const data = validateImport(JSON.parse(reader.result));
-      if(!data || !Array.isArray(data.resources) || !Array.isArray(data.topics)) throw new Error("bad format");
-      confirmModal("Импорт на данни", `Файлът съдържа ${data.resources.length} ресурса и ${data.topics.length} теми. Те ще заменят текущата база. Продължавате ли?`, ()=>{
-        Store.loadFailed = false;
-        Store.resources = data.resources;
-        Store.topics = data.topics;
-        Store.save();
-        toast("Данните са импортирани успешно","✅");
-        renderContent(); renderSidebar();
-      });
+      data = validateImport(JSON.parse(reader.result));
     }catch(err){
       toast("Невалиден JSON файл","⚠️");
+      return;
     }
+    confirmModal("Импорт на данни", `Файлът съдържа ${data.resources.length} ресурса и ${data.topics.length} теми. Те ще заменят текущата база. Продължавате ли?`, ()=>{
+      try{
+        Store.replaceData(data);
+      }catch(e){
+        toast("Импортът не беше записан. Предишните данни са запазени.", "⚠️");
+        return;
+      }
+      toast("Данните са импортирани успешно","✅");
+      renderContent(); renderSidebar();
+    });
   };
+  reader.onerror = ()=>toast("JSON файлът не може да се прочете.", "⚠️");
   reader.readAsText(file);
 }
 

@@ -43,6 +43,7 @@ const groups = (archive
   class="races-widget"
   data-races-widget
   data-full={archive ? "true" : "false"}
+  data-race-detail={raceId ? true : undefined}
 >
   {
     groups.map((group) => (
@@ -58,9 +59,9 @@ const groups = (archive
         <div class="section-heading">
           <div>
             <>
-              <p class="eyebrow">{group.id === "archive" ? "След финала" : "Следващият старт"}</p>
+              <p class="eyebrow">{raceId ? "Бягане" : group.id === "archive" ? "След финала" : "Следващият старт"}</p>
               <h2 id={`races-${group.id}`}>
-                {group.title}
+                {raceId ? "Подробности за състезанието" : group.title}
                 <span>.</span>
               </h2>
             </>
