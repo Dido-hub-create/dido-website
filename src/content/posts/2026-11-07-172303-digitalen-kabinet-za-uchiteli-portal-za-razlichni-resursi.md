@@ -5,4 +5,4 @@ category: Технологии
 date: 2026-11-07
 status: published
 ---
-Отвори дигиталния кабинет 
+[Отвори дигиталния кабинет](/prilozheniya/digitalni-kabineti/#application-teacher-cabinet)
