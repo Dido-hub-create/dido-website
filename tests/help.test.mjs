@@ -33,6 +33,14 @@ test("help is a standalone Bulgarian guide with reachable, unique categories and
 
 test("help search ranks questions, aliases, formats, and errors without an exact phrase", () => {
   const cases = [
+    ["как да вляза", "cms-login"],
+    ["как да отворя редактор", "cms-login"],
+    ["как да сменя логото", "branding"],
+    ["как да избера водещата публикация", "home-features"],
+    ["как да сменя портрета", "contact-profile"],
+    ["как да обновя личния рекорд", "records-edit"],
+    ["как да запазя промените", "first-save"],
+    ["как да премахна началото на трасето", "route-map"],
     ["как да вмъкна документ в текста", "inline-document"],
     ["документ pdf линк текст", "inline-document"],
     ["прикачване на Word", "attach-document"],
