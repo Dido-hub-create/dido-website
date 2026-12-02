@@ -81,14 +81,19 @@ export function searchHelp(index, query, limit = 8) {
 const highlightAliases = new Set([
   "линк", "снимка", "документ", "прикача", "кача", "публикация", "вмъкна",
   "вход", "избор", "водеща", "лого", "портрет", "личен", "рекорд",
-  "надпис", "маршрут", "запазя", "invalid",
+  "надпис", "маршрут", "запазя", "изрязване", "сменя", "пусна", "invalid",
 ]);
+
+// Carefully curated shared roots, not arbitrary truncation of the query.
+// This links inflected forms such as публикация/публикуване and редакция/редактиране.
+const highlightStems = ["публик", "редакт"];
 
 /** @param {string} query */
 export function createHelpHighlighter(query) {
   const phrase = query.slice(0, 160).trim();
   const exactWords = new Set(normalizeSearch(phrase).split(" ").filter(word => word.length > 1 && !stop.has(word)));
   const groups = new Set(Array.from(exactWords, word => equivalent.get(word)));
+  const requestedStems = highlightStems.filter(stem => [...exactWords].some(word => word.startsWith(stem)));
   /** @param {string} text */
   const tokenize = text => Array.from(text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu));
   const phraseTokens = tokenize(phrase);
@@ -120,7 +125,8 @@ export function createHelpHighlighter(query) {
       }
       const word = normalizeSearch(match[0]);
       const group = equivalent.get(word);
-      if (exactWords.has(word) || (highlightAliases.has(group) && groups.has(group))) {
+      if (exactWords.has(word) || requestedStems.some(stem => word.startsWith(stem)) ||
+          (highlightAliases.has(group) && groups.has(group))) {
         ranges.push({ start, end });
       }
     }
