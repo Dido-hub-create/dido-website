@@ -57,12 +57,16 @@ function highlightInstruction(instruction: HTMLDetailsElement) {
 function updateResults() {
   clearInstructionMarks();
   const query = input.value.trim();
-  findRanges = createHelpHighlighter(query);
+  const relatedRemoval = query.normalize("NFC").toLocaleLowerCase("bg") === "изтриване";
+  // Mark the related operation, not a purported irreversible deletion.
+  findRanges = createHelpHighlighter(relatedRemoval ? "премахване" : query);
   list.replaceChildren();
   const matches = query ? searchHelp(index, query) : [];
   matchedIds = new Set(matches.map(match => match.id));
   results.hidden = !matches.length;
-  status.textContent = !query ? "" : matches.length
+  status.textContent = !query ? "" : relatedRemoval && matches.length
+    ? "Свързани инструкции за премахване на елемент от публикация или списък. Важно: това не означава окончателно изтриване на файла от сайта или GitHub."
+    : matches.length
     ? (matches.length === 1 ? "1 намерена инструкция" : `${matches.length} намерени инструкции`)
     : "Няма намерени инструкции. Опитай с друга дума или избери категория.";
 

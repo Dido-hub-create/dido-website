@@ -122,6 +122,11 @@ export function prepareHelpSearch(entries) {
 export function searchHelp(index, query, limit = 8) {
   const concepts = [...new Set(searchConcepts(query.slice(0, 160)))].slice(0, 12);
   if (!concepts.length) return [];
+  // Only the unqualified word "изтриване" may show related removal instructions.
+  // Never confuse deleting a file with removing its reference from a post.
+  if (normalizeSearch(query) === "изтриване") {
+    return searchHelp(index, "премахване", limit);
+  }
   const asksHow = /^как да /u.test(normalizeSearch(query));
   return index.flatMap(entry => {
     const scores = concepts.map(token => {

@@ -72,11 +72,15 @@ test("help search ranks questions, aliases, formats, and errors without an exact
 test("help matches the whole editing intent and keeps disjoint actions separate", () => {
   const ids = query => searchHelp(index, query).map(result => result.id);
   for (const query of [
-    "изтриване", "изтриване на снимка", "изтрий снимката", "изтрия публикацията",
+    "изтриване на снимка", "изтрий снимката", "изтрия публикацията",
     "изтривам файл", "изтрита снимка", "изрязване на PDF снимка", "премахване на GPX маршрут",
     "кадриране на маршрут", "публик", "редакт", "сним",
   ]) assert.deepEqual(ids(query), [], query);
 
+  assert.ok(ids("изтриване").length > 0);
+  assert.deepEqual(ids("изтриване"), ids("премахване"));
+  assert.deepEqual(ids("изтриване на снимка"), []);
+  assert.deepEqual(ids("окончателно изтриване на снимка"), []);
   assert.deepEqual(ids("премахване на снимка"), ["post-photos", "album-crop"]);
   assert.deepEqual(ids("изрязване на снимка"), ["album-crop"]);
   assert.deepEqual(ids("изрязване на GPX маршрут"), ["route-map"]);
