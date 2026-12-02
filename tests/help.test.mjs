@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { prepareHelpSearch, searchHelp } from "../src/help/search.mjs";
+
+const html = readFileSync("dist/help/index.html", "utf8");
+const indexJson = html.match(/<script[^>]+id="help-index"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+assert.ok(indexJson, "the help page includes a local search index");
+const documents = JSON.parse(indexJson);
+const index = prepareHelpSearch(documents);
+
+test("help is a standalone Bulgarian guide with reachable, unique categories and instructions", () => {
+  assert.match(html, /<html lang="bg"/);
+  assert.match(html, /<title>DIDO Помощ<\/title>/);
+  const fragments = [...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id);
+  const ids = new Set(fragments);
+  assert.equal(ids.size, fragments.length);
+  for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) {
+    assert.ok(ids.has(target), `missing help fragment #${target}`);
+  }
+  const categories = [...html.matchAll(/<section class="guide-section" id="([^"]+)"/g)];
+  const instructions = [...html.matchAll(/<details class="instruction" id="([^"]+)"[^>]*>([\s\S]*?)<\/details>/g)];
+  assert.equal(categories.length, 10);
+  assert.ok(instructions.length >= 30);
+  assert.deepEqual(instructions.map(([, id]) => id), documents.map(({ id }) => id));
+  for (const [, id, content] of instructions) {
+    for (const requirement of ["Започни от", "Подготви", "Запазване", "Проверка", "Чести грешки"]) {
+      assert.ok(content.includes(requirement), `${id} is missing “${requirement}”`);
+    }
+    assert.ok(content.includes('<ol class="steps">'), `${id} is missing ordered steps`);
+  }
+});
+
+test("help search ranks questions, aliases, formats, and errors without an exact phrase", () => {
+  const cases = [
+    ["как да вмъкна документ в текста", "inline-document"],
+    ["документ pdf линк текст", "inline-document"],
+    ["прикачване на Word", "attach-document"],
+    ["как да сменя надписа на връзката", "link-label"],
+    ["откъде да взема адрес на документ", "document-address"],
+    ["pdf линк не работи", "pdf-broken"],
+    ["Configuration: Invalid", "cms-invalid"],
+    ["не виждам редакторите", "missing-editors"],
+    ["не виждам маркиран текст", "text-selection"],
+    ["как да кача GPX", "route-create"],
+    ["сравнение височинен профил", "route-analysis"],
+    ["неуспешна публикация в Cloudflare", "deployment-failed"],
+  ];
+  for (const [query, expected] of cases) {
+    assert.equal(searchHelp(index, query)[0]?.id, expected, query);
+  }
+  for (const query of ["PDF", "документ", "прикачване", "линк", "верижка", "снимка", "галерия", "маршрут", "GPX", "Invalid", "не работи", "не виждам", "публикация"]) {
+    assert.ok(searchHelp(index, query).length > 0, query);
+  }
+  for (const query of ["", "как да", "луна космически кораби", "<img src=\u0000>"]) {
+    assert.deepEqual(searchHelp(index, query), [], query);
+  }
+});
+
+test("DIDO navigation and the public search index do not include the guide", () => {
+  for (const path of ["index.html", "tehnologii/index.html", "galeria/index.html", "byagane/index.html"]) {
+    assert.doesNotMatch(readFileSync("dist/" + path, "utf8"), /href="\/help\//, path);
+  }
+  const publicSearch = JSON.parse(readFileSync("dist/search-index.json", "utf8"));
+  assert.ok(publicSearch.documents.length > 0);
+  assert.ok(publicSearch.documents.every(document => !document.url.startsWith("/help/")));
+});
