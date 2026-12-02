@@ -90,6 +90,8 @@ test("highlight ranges keep the original spelling, prefer literal phrases, and a
     ["Публикация", "публикувай", "публикувано"]);
   assert.deepEqual(highlights("редактиране", "Редакция, редактирай, промени, обнови."),
     ["Редакция", "редактирай", "промени", "обнови"]);
+  assert.deepEqual(highlights("обновяване", "Обнови публикацията, запази промените и редактирай."),
+    ["Обнови", "промените", "редактирай"]);
   assert.deepEqual(highlights("публикуване", "Непублична страница и публикация."),
     ["публикация"]);
   assert.deepEqual(highlights("верижка PDF", "Линк, PDF и pdfx"), ["Линк", "PDF"]);
