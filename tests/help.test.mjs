@@ -86,6 +86,12 @@ test("highlight ranges keep the original spelling, prefer literal phrases, and a
     ["Configuration", "Invalid"]);
   assert.deepEqual(highlights("Configuration: Invalid", "Pages CMS: Configuration: Invalid."),
     ["Configuration: Invalid"]);
+  assert.deepEqual(highlights("публикуване", "Публикация, публикувай, публикувано."),
+    ["Публикация", "публикувай", "публикувано"]);
+  assert.deepEqual(highlights("редактиране", "Редакция, редактирай, промени, обнови."),
+    ["Редакция", "редактирай", "промени", "обнови"]);
+  assert.deepEqual(highlights("публикуване", "Непублична страница и публикация."),
+    ["публикация"]);
   assert.deepEqual(highlights("верижка PDF", "Линк, PDF и pdfx"), ["Линк", "PDF"]);
   assert.deepEqual(highlights("как да добавя PDF", "Нов запис. Прикачи PDF."), ["PDF"]);
   assert.deepEqual(highlights("документ", "Документацията описва файлове."), ["файлове"]);
