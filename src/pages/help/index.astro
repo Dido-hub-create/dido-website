@@ -27,7 +27,7 @@ const tools = [cms, { ...repository, label: "GitHub" }, { ...cloudflare, label: 
     <header class="masthead" id="help-top">
       <div class="shell masthead-inner">
         <a class="brand" href="/help/"><img src="/favicon.svg" alt="" width="34" height="34" /> DIDO Помощ</a>
-        <a class="site-link" href="/">Към сайта DIDO <span aria-hidden="true">↗</span></a>
+        <a class="site-link" href="/">Към сайта DIDO</a>
       </div>
     </header>
 
@@ -39,7 +39,7 @@ const tools = [cms, { ...repository, label: "GitHub" }, { ...cloudflare, label: 
           <form id="help-search" role="search" aria-label="Търсене в ръководството" hidden>
             <label for="help-query">Какво искаш да направиш?</label>
             <div class="search-controls">
-              <input id="help-query" name="q" type="search" maxlength="160" placeholder="Например „как да вмъкна PDF“" autocomplete="off" aria-controls="help-results" />
+              <input id="help-query" name="q" type="search" maxlength="160" placeholder="Как да вмъкна PDF?" autocomplete="off" aria-controls="help-results" />
               <button type="submit">Търси</button>
             </div>
           </form>
@@ -71,8 +71,8 @@ const tools = [cms, { ...repository, label: "GitHub" }, { ...cloudflare, label: 
             <nav aria-labelledby="help-tools-heading" class="tool-links">
               <h2 id="help-tools-heading">Отвори инструмент</h2>
               <ul>
-                {tools.map(tool => <li><a href={tool.href}>{tool.label} <span aria-hidden="true">↗</span></a></li>)}
-                <li><a href={actions.href}>GitHub Actions <span aria-hidden="true">↗</span></a></li>
+                {tools.map(tool => <li><a href={tool.href}>{tool.label}</a></li>)}
+                <li><a href={actions.href}>GitHub Actions</a></li>
               </ul>
             </nav>
           </aside>
