@@ -1,0 +1,138 @@
+---
+import { actions, cloudflare, cms, repository } from "../../help/guide";
+import { sections } from "../../help";
+import "../../help/styles.css";
+
+const searchIndex = sections.flatMap(section => section.instructions.map(instruction => ({
+  id: instruction.id,
+  title: instruction.title,
+  section: section.title,
+  summary: instruction.summary,
+  keywords: instruction.keywords,
+})));
+const tools = [cms, { ...repository, label: "GitHub" }, { ...cloudflare, label: "Cloudflare" }];
+const opensNewTab = (href: string) => !href.startsWith("#") && !href.startsWith("/help/");
+---
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Практически инструкции за управление на DIDO с Pages CMS, GitHub и Cloudflare." />
+    <meta name="robots" content="noindex" />
+    <title>DIDO Помощ</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#help-main">Към съдържанието</a>
+    <header class="masthead" id="help-top">
+      <div class="shell masthead-inner">
+        <a class="brand" href="/help/"><img src="/favicon.svg" alt="" width="34" height="34" /> DIDO Помощ</a>
+        <a class="site-link" href="/" target="_blank" rel="noopener noreferrer">Към сайта DIDO</a>
+      </div>
+    </header>
+
+    <main id="help-main" tabindex="-1">
+      <div class="intro">
+        <div class="shell intro-inner">
+          <h1>Управление на сайта DIDO</h1>
+          <p>Инструкции стъпка по стъпка за редактиране, публикуване и решаване на проблеми.</p>
+          <form id="help-search" role="search" aria-label="Търсене в ръководството" hidden>
+            <label for="help-query">Какво искаш да направиш?</label>
+            <div class="search-controls">
+              <input id="help-query" name="q" type="search" maxlength="160" placeholder="Как да вмъкна PDF?" autocomplete="off" aria-controls="help-results" />
+              <button type="submit">Търси</button>
+            </div>
+          </form>
+          <noscript><p>Можеш да отвориш всички инструкции по категории. Търсенето и бутоните за копиране изискват JavaScript.</p></noscript>
+          <div class="quick-links">
+            <span>Често търсени</span>
+            <a href="#post-create">Нова публикация</a>
+            <a href="#inline-document">PDF в текста</a>
+            <a href="#route-create">GPX маршрут</a>
+            <a href="#cms-invalid">Configuration: Invalid</a>
+          </div>
+        </div>
+      </div>
+      <div class="shell">
+        <p id="help-search-status" class="search-status" role="status"></p>
+        <section id="help-results" class="results" aria-labelledby="help-results-heading" hidden>
+          <h2 id="help-results-heading">Резултати от търсенето</h2>
+          <ul id="help-result-list"></ul>
+        </section>
+
+        <div class="guide-grid">
+          <aside class="guide-sidebar">
+            <nav id="help-categories" aria-labelledby="help-category-heading" tabindex="-1">
+              <h2 id="help-category-heading">Категории</h2>
+              <ul>
+                {sections.map(section => <li><a href={"#" + section.id}>{section.title}</a></li>)}
+              </ul>
+            </nav>
+            <nav aria-labelledby="help-tools-heading" class="tool-links">
+              <h2 id="help-tools-heading">Отвори инструмент</h2>
+              <ul>
+                {tools.map(tool => <li><a href={tool.href} target={opensNewTab(tool.href) ? "_blank" : undefined} rel={opensNewTab(tool.href) ? "noopener noreferrer" : undefined}>{tool.label}</a></li>)}
+                <li><a href={actions.href} target="_blank" rel="noopener noreferrer">GitHub Actions</a></li>
+              </ul>
+            </nav>
+          </aside>
+
+          <div class="guide">
+            <p class="notice">Ръководството е публично. Имената на бутоните в Pages CMS, GitHub и Cloudflare са сверени с документацията и публичния код. Достъпните менюта може да се различават според версията и правата ти.</p>
+            {sections.map(section => (
+              <section class="guide-section" id={section.id} aria-labelledby={section.id + "-heading"} tabindex="-1">
+                <div class="section-intro">
+                  <h2 id={section.id + "-heading"}>{section.title}</h2>
+                  <p>{section.description}</p>
+                </div>
+                {section.instructions.map(instruction => (
+                  <details class="instruction" id={instruction.id}>
+                    <summary>
+                      <h3>{instruction.title}</h3>
+                    </summary>
+                    <div class="instruction-body">
+                      <div class="instruction-nav">
+                        <a href={"#" + section.id}>{section.title}</a>
+                        <a class="back-to-search" href="#help-query" hidden>Към търсенето</a>
+                      </div>
+                      <p class="instruction-summary">{instruction.summary}</p>
+                      <p class="start"><strong>Започни от</strong> <a href={instruction.start.href} target={opensNewTab(instruction.start.href) ? "_blank" : undefined} rel={opensNewTab(instruction.start.href) ? "noopener noreferrer" : undefined}>{instruction.start.label}</a></p>
+                      <p><strong>Подготви</strong> {instruction.prepare}</p>
+                      <ol class="steps">{instruction.steps.map(step => <li>{step}</li>)}</ol>
+                      {instruction.copy?.map(item => (
+                        <div class="copy">
+                          <div><span class="copy-label">{item.label}</span><code>{item.value}</code></div>
+                          <button type="button" class="copy-button" aria-label={"Копирай · " + item.label} hidden>Копирай</button>
+                        </div>
+                      ))}
+                      <dl class="checks">
+                        <dt>Запазване</dt><dd>{instruction.save}</dd>
+                        <dt>Проверка</dt><dd>{instruction.verify}</dd>
+                        <dt>Чести грешки</dt><dd>{instruction.mistakes}</dd>
+                        {instruction.undo && <><dt>Връщане назад</dt><dd>{instruction.undo}</dd></>}
+                      </dl>
+                      {instruction.related?.length && <ul class="related" aria-label="Свързани връзки">
+                        {instruction.related.map(link => <li><a href={link.href} target={opensNewTab(link.href) ? "_blank" : undefined} rel={opensNewTab(link.href) ? "noopener noreferrer" : undefined}>{link.label}</a></li>)}
+                      </ul>}
+                    </div>
+                  </details>
+                ))}
+                <a class="back" href="#help-categories">↑ Навигация в помощта</a>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer class="footer">
+      <div class="shell footer-inner">
+        <span>DIDO Помощ 1.0</span>
+        <a href="#help-top">↑ Към началото</a>
+      </div>
+    </footer>
+    <p id="help-copy-status" class="copy-status" role="status"></p>
+    <script type="application/json" id="help-index" set:html={JSON.stringify(searchIndex).replace(/</g, "\\u003c")} />
+    <script>import "../../help/client";</script>
+  </body>
+</html>

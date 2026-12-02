@@ -33,11 +33,16 @@ test("existing article retains its text, cover, inline photo and gallery", () =>
   ])
     assert.ok(html.includes(`/images/${name}`), name);
   assert.match(html, /data-gallery-image/);
-  assert.doesNotMatch(
-    html,
-    /<time /,
-    "the date is not invented for an old article without a date field",
-  );
+  const source = readFileSync("src/content/posts/2026-11-06-moyata-purva-probna-publikaciya.md", "utf8");
+  const frontmatter = source.match(/^---\\s*\\n([\\s\\S]*?)\\n---/)?.[1] ?? "";
+  const dateField = frontmatter.match(/^date:\\s*(.*?)\\s*$/m)?.[1]?.replace(/^["']|["']$/g, "");
+  const renderedDate = html.match(/<time datetime="([^"]+)">/);
+  if (dateField) {
+    assert.ok(renderedDate, "an article with a date field displays its date");
+    assert.equal(renderedDate[1], new Date(dateField).toISOString());
+  } else {
+    assert.equal(renderedDate, null, "an article without a date field does not invent a date");
+  }
   assert.match(read("index.html"), /Моята първа пробна публикация/);
   assert.match(read("polezno/index.html"), /Моята първа пробна публикация/);
 });
