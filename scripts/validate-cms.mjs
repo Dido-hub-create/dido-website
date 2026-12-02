@@ -26,6 +26,11 @@ export function validateCms(source) {
     )
       throw new Error("Невалиден или дублиран CMS раздел.");
     collections.add(entry.name);
+    const view = entry.view;
+    if (view?.sort !== undefined && (!Array.isArray(view.sort) || view.sort.some((field) => typeof field !== "string")))
+      throw new Error(`CMS раздел „${entry.name}“: view.sort трябва да е масив от низове.`);
+    if (view?.order !== undefined)
+      throw new Error(`CMS раздел „${entry.name}“: използвайте view.default.order вместо view.order.`);
   }
   const types = [
     "string",

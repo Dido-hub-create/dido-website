@@ -427,6 +427,7 @@ content:
               label: "{primary}"
             list:
               max: 3
+              collapsible: true
             description: Показват се само публикувани записи. За обновяване редактирай съществуващата статия.
           - name: runningDescription
             label: Кратък текст в Бягане, когато няма статии
@@ -616,8 +617,10 @@ content:
     subfolders: false
     view:
       primary: title
-      sort: date
-      order: asc
+      sort: [date]
+      default:
+        sort: date
+        order: asc
     fields:
       - name: title
         label: Име
@@ -782,8 +785,10 @@ content:
     subfolders: false
     view:
       primary: title
-      sort: order
-      order: asc
+      sort: [order]
+      default:
+        sort: order
+        order: asc
     fields:
       - name: title
         label: Заглавие
