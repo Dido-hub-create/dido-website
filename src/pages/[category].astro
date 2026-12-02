@@ -116,12 +116,6 @@ const posts = (await allPosts()).filter(
           if (!post.hidden) visible++;
         });
         if (empty) empty.hidden = visible > 0;
-        if (button.dataset.topic === "Моите приложения")
-          document.querySelector("#moite-prilozheniya")?.scrollIntoView({
-            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-              ? "instant"
-              : "smooth",
-          });
         if (button.dataset.topic === "Лични рекорди")
           document.querySelector("#lichni-rekordi")?.scrollIntoView({
             behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
