@@ -40,6 +40,7 @@ const posts = defineCollection({
   schema: z.object({
     title: z.string(),
     cover: optionalText,
+    attachments: z.array(z.string()).nullish(),
     gallery: z.preprocess(
       (value) => (value === null ? undefined : value),
       z.array(z.string()).optional(),
