@@ -5,6 +5,7 @@ import FramedImage from "../../components/FramedImage.astro";
 import { frameStyle, frameForImage } from "../../lib/images.mjs";
 import Icon from "../../components/Icon.astro";
 import { allPosts, formatDate, usableImage } from "../../lib/posts";
+import { postDocuments } from "../../lib/documents.mjs";
 import { siteIdentity } from "../../lib/site.mjs";
 import { loadVideos, postVideo } from "../../lib/videos.mjs";
 import VideoCard from "../../components/VideoCard.astro";
@@ -17,6 +18,7 @@ export async function getStaticPaths() {
 }
 const { post } = Astro.props;
 const { Content } = await render(post);
+const attachments = postDocuments(post.data.attachments);
 const video = postVideo(post.data, loadVideos());
 const gallery = (post.data.gallery ?? [])
   .map(usableImage)
@@ -74,6 +76,14 @@ const gallery = (post.data.gallery ?? [])
     >
       <Content />
     </div>
+    {attachments.length > 0 && (
+      <section class="prose article-attachments" aria-labelledby="attachments-title">
+        <h2 id="attachments-title">Прикачени файлове</h2>
+        <ul>
+          {attachments.map(({ href, label }) => <li><a href={href} download>{label}</a></li>)}
+        </ul>
+      </section>
+    )}
     {video && <section class="article-video" aria-label="Видео към публикацията"><VideoCard video={video} /></section>}
     {
       gallery.length > 0 && (
@@ -181,3 +191,17 @@ const gallery = (post.data.gallery ?? [])
     });
   </script>
 </Layout>
+
+<style>
+  .article-attachments {
+    margin-block: 1.5rem;
+    font-size: 1rem;
+  }
+  .article-attachments h2 {
+    margin: 0 0 .4rem;
+    font-size: 1.25rem;
+  }
+  .article-attachments ul {
+    margin: 0;
+  }
+</style>

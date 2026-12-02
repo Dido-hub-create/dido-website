@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseDocument } from "yaml";
 import { pathToFileURL } from "node:url";
+import { documentExtensions } from "../src/lib/documents.mjs";
 
 /** Checks the documented configuration shape; does not claim a live CMS upload. */
 export function validateCms(source) {
@@ -70,6 +71,17 @@ export function validateCms(source) {
     }
   }
   config.content.forEach((entry) => fields(entry.fields));
+  const documents = config.media.find((entry) => entry.name === "documents");
+  const attachments = config.content.find((entry) => entry.name === "posts")?.fields
+    ?.find((field) => field.name === "attachments");
+  if (
+    documents?.input !== "public/documents" || documents.output !== "/documents" ||
+    documents.rename !== "safe" || !Array.isArray(documents.extensions) ||
+    documents.extensions.length !== documentExtensions.length ||
+    !documentExtensions.every((extension) => documents.extensions.includes(extension)) ||
+    attachments?.type !== "file" || attachments.required ||
+    attachments.options?.media !== "documents" || attachments.options?.multiple !== true
+  ) throw new Error("Прикачените документи изискват отделна медийна библиотека с разрешени разширения и множествен избор.");
   for (const name of ["posts", "routes", "races", "videos", "albums"]) {
     const collection = config.content.find((entry) => entry.name === name);
     const extension = name === "posts" ? "md" : "json";

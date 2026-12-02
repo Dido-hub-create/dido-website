@@ -3,6 +3,12 @@ media:
     label: Снимки
     input: public/images
     output: /images
+  - name: documents
+    label: Документи
+    input: public/documents
+    output: /documents
+    extensions: [pdf, doc, docx, xls, xlsx, ppt, pptx, txt, zip]
+    rename: safe
   - name: gpx
     label: "Изходни GPX — внимание: GitHub репото е публично"
     input: src/data/gpx
@@ -157,6 +163,13 @@ content:
           media: images
           format: markdown
           switcher: true
+      - name: attachments
+        label: Прикачени документи
+        type: file
+        description: Качвай само документи, одобрени за публичен достъп. Файловете са публични и при чернова.
+        options:
+          media: documents
+          multiple: true
       - name: coverFrame
         label: Кадриране на основната снимка и картата
         component: imageFrame
