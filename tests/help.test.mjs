@@ -51,6 +51,7 @@ test("help search ranks questions, aliases, formats, and errors without an exact
     ["Configuration Invalid", "cms-invalid"],
     ["лични рекорди", "records-edit"],
     ["как да добавя PDF", "inline-document"],
+    ["как да сложа PDF", "inline-document"],
     ["не виждам редакторите", "missing-editors"],
     ["не виждам маркиран текст", "text-selection"],
     ["как да кача GPX", "route-create"],
@@ -66,6 +67,38 @@ test("help search ranks questions, aliases, formats, and errors without an exact
   for (const query of ["", "как да", "луна космически кораби", "<img src=\u0000>"]) {
     assert.deepEqual(searchHelp(index, query), [], query);
   }
+});
+
+test("help matches the whole editing intent and keeps disjoint actions separate", () => {
+  const ids = query => searchHelp(index, query).map(result => result.id);
+  for (const query of [
+    "изтриване", "изтриване на снимка", "изтрий снимката", "изтрия публикацията",
+    "изтривам файл", "изтрита снимка", "изрязване на PDF снимка", "премахване на GPX маршрут",
+    "кадриране на маршрут", "публик", "редакт", "сним",
+  ]) assert.deepEqual(ids(query), [], query);
+
+  assert.deepEqual(ids("премахване на снимка"), ["post-photos", "album-crop"]);
+  assert.deepEqual(ids("изрязване на снимка"), ["album-crop"]);
+  assert.deepEqual(ids("изрязване на GPX маршрут"), ["route-map"]);
+  assert.deepEqual(ids("отрежи началото на трасето"), ["route-map"]);
+  assert.equal(ids("редактиране")[0], "app-listing");
+  assert.ok(ids("редактиране").includes("post-edit"));
+  assert.equal(ids("обновяване")[0], "contact-profile");
+  assert.ok(ids("обновяване").includes("deployment-status"));
+  assert.equal(ids("смяна")[0], "cabinet-listing");
+  assert.ok(ids("смяна").includes("branding"));
+  assert.ok(!ids("смяна").includes("deployment-status"));
+  assert.equal(ids("публикуване")[0], "first-save");
+  assert.ok(ids("публикуване").includes("deployment-status"));
+  assert.ok(!ids("публикуване").includes("home-features"));
+  assert.ok(ids("публикация").includes("post-create"));
+  assert.ok(ids("публикация").includes("post-edit"));
+  assert.ok(!ids("публикация").includes("deployment-status"));
+  assert.ok(!ids("публикация").includes("deployment-failed"));
+  assert.equal(ids("верижка")[0], "inline-document");
+  assert.equal(ids("снимка")[0], "post-photos");
+  assert.equal(ids("PDF")[0], "inline-document");
+  assert.deepEqual(ids("лични рекорди"), ["records-edit"]);
 });
 
 test("DIDO navigation and the public search index do not include the guide", () => {
@@ -87,15 +120,22 @@ test("highlight ranges keep the original spelling, prefer literal phrases, and a
   assert.deepEqual(highlights("Configuration: Invalid", "Pages CMS: Configuration: Invalid."),
     ["Configuration: Invalid"]);
   assert.deepEqual(highlights("публикуване", "Публикация, публикувай, публикувано."),
-    ["Публикация", "публикувай", "публикувано"]);
+    ["публикувай", "публикувано"]);
   assert.deepEqual(highlights("редактиране", "Редакция, редактирай, промени, обнови."),
-    ["Редакция", "редактирай", "промени", "обнови"]);
+    ["Редакция", "редактирай"]);
   assert.deepEqual(highlights("обновяване", "Обнови публикацията, запази промените и редактирай."),
-    ["Обнови", "промените", "редактирай"]);
+    ["Обнови"]);
   assert.deepEqual(highlights("публикуване", "Непублична страница и публикация."),
-    ["публикация"]);
+    []);
   assert.deepEqual(highlights("верижка PDF", "Линк, PDF и pdfx"), ["Линк", "PDF"]);
   assert.deepEqual(highlights("как да добавя PDF", "Нов запис. Прикачи PDF."), ["PDF"]);
-  assert.deepEqual(highlights("документ", "Документацията описва файлове."), ["файлове"]);
+  assert.deepEqual(highlights("документ", "Документацията описва файлове."), []);
+  const actionText = "Изрежи снимката, премахни я от списъка или изтрий файла.";
+  assert.deepEqual(highlights("изтриване", actionText), ["изтрий"]);
+  assert.deepEqual(highlights("изрязване на снимка", actionText), ["Изрежи", "снимката"]);
+  assert.deepEqual(highlights("премахване на снимка", actionText), ["снимката", "премахни"]);
+  assert.deepEqual(highlights("смяна", "Смени снимката, редактирай текста и обнови сайта."), ["Смени"]);
+  assert.deepEqual(highlights("снимка", "Изображението е снимка; снимкар не е словоформа."), ["Изображението", "снимка"]);
+  assert.deepEqual(highlights("публик", "Публикация и публикуване."), []);
   assert.deepEqual(highlights("", "PDF"), []);
 });

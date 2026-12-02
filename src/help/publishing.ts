@@ -9,7 +9,7 @@ export default {
       id: "deployment-status",
       title: "Провери какво е публикувал Cloudflare",
       summary: "Съпостави записа в GitHub с production изпълнението и публичния сайт.",
-      keywords: "cloudflare pages deploy deployment статус публикация обновяване build github commit версия pending success",
+      keywords: "cloudflare pages deploy deployment статус публикуване обновяване build github commit версия pending success",
       start: cloudflare,
       prepare: "Подготви часа на Save или краткия идентификатор на промяната от GitHub → хранилището → Code → main.",
       steps: [

@@ -47,7 +47,7 @@ export default {
       id: "post-format",
       title: "Форматирай текста и добави връзка",
       summary: "Използвай визуалния редактор за подзаглавия, списъци, удебеляване и текстови връзки.",
-      keywords: "монтиране формат editor source bold underline italic заглавие абзац списък link верижка избиране маркиране",
+      keywords: "монтиране формат editor source bold underline italic заглавие абзац списък link верижка избиране маркиране премахване",
       start: cms,
       prepare: "Подготви текста и точния адрес на страницата. За външен сайт копирай пълния HTTPS адрес от неговия браузърен раздел.",
       steps: [
@@ -103,7 +103,7 @@ export default {
       id: "attach-document",
       title: "Прикачи PDF, Word, Excel или друг документ",
       summary: "Избери файлове от „Документи“ или качи нови, за да се появят под текста.",
-      keywords: "pdf word doc docx excel xls xlsx ppt pptx txt zip прикачване документи изтегляне библиотека файлове",
+      keywords: "pdf word doc docx excel xls xlsx ppt pptx txt zip прикачване премахване документи изтегляне библиотека файлове",
       start: cms,
       prepare: "Одобри съдържанието за публичен достъп, включително личните данни и файловете в ZIP. Разрешени са PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT и ZIP.",
       steps: [

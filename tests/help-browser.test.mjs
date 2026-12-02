@@ -35,6 +35,23 @@ test("help: search, anchors, clipboard, keyboard, accessibility and responsive l
         assert.ok(await result.locator("strong mark").count() > 0);
       }
 
+      await query.fill("изрязване на GPX маршрут");
+      await query.press("Enter");
+      assert.deepEqual(await page.locator("#help-result-list a").evaluateAll(links =>
+        links.map(link => link.getAttribute("href"))), ["#route-map"]);
+      await page.keyboard.press("Enter");
+      await page.locator("#route-map summary mark").first().waitFor();
+      assert.ok((await page.locator("#route-map summary mark").allTextContents()).includes("изрежи"));
+      await query.fill("изтриване на снимка");
+      await query.press("Enter");
+      assert.match(await page.locator("#help-search-status").textContent(), /Няма намерени инструкции/);
+      assert.equal(await page.locator("#route-map mark").count(), 0);
+
+      const cmsLink = page.getByRole("navigation", { name: "Отвори инструмент" })
+        .getByRole("link", { name: "Pages CMS" });
+      assert.equal(await cmsLink.getAttribute("target"), "_blank");
+      assert.match(await cmsLink.getAttribute("rel"), /noopener/);
+
       await query.fill("верижка");
       await query.press("Enter");
       const inlineResult = page.locator('#help-result-list a[href="#inline-document"]');
