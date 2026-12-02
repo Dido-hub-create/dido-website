@@ -13,7 +13,7 @@ test("help: search, anchors, clipboard, keyboard, accessibility and responsive l
   const browser = await chromium.launch({ executablePath: DIDO_BROWSER_EXECUTABLE, args: ["--no-sandbox"] });
   const errors = [];
   try {
-    for (const width of [390, 1440]) {
+    for (const width of [320, 390, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
       const page = await context.newPage();
       page.on("pageerror", error => errors.push(error.message));
@@ -24,6 +24,42 @@ test("help: search, anchors, clipboard, keyboard, accessibility and responsive l
       assert.equal(await page.locator(":focus").getAttribute("id"), "help-main");
 
       const query = page.getByRole("searchbox", { name: "Какво искаш да направиш?" });
+      for (const [value, id] of [
+        ["PDF", "inline-document"], ["как да добавя PDF", "inline-document"],
+        ["лични рекорди", "records-edit"], ["Configuration Invalid", "cms-invalid"],
+      ]) {
+        await query.fill(value);
+        await page.getByRole("button", { name: "Търси", exact: true }).click();
+        const result = page.locator(`#help-result-list a[href="#${id}"]`);
+        assert.equal(await result.isVisible(), true);
+        assert.ok(await result.locator("strong mark").count() > 0);
+      }
+
+      await query.fill("верижка");
+      await query.press("Enter");
+      const inlineResult = page.locator('#help-result-list a[href="#inline-document"]');
+      assert.deepEqual(await inlineResult.locator("strong mark").allTextContents(), ["връзка"]);
+      assert.deepEqual(await inlineResult.locator("span mark").allTextContents(), ["връзката"]);
+      assert.deepEqual(await inlineResult.locator("mark").first().evaluate(element => {
+        const { backgroundColor, color } = getComputedStyle(element);
+        return [backgroundColor, color];
+      }), ["rgb(255, 240, 163)", "rgb(36, 32, 18)"]);
+
+      await query.fill("лични рекорди");
+      await query.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.waitForURL("**/#records-edit");
+      const records = page.locator("#records-edit");
+      await records.locator(".steps mark").getByText("Лични рекорди", { exact: true }).waitFor();
+      assert.match(await records.ariaSnapshot(), /Лични рекорди/);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      assert.equal(await page.locator(":focus").textContent(), "Към търсенето");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => document.activeElement?.id === "help-query");
+      await query.fill("");
+      assert.equal(await page.locator("mark").count(), 0);
+
       await query.fill("как да вмъкна документ в текста");
       await query.press("Enter");
       assert.equal(await page.locator(":focus").getAttribute("href"), "#inline-document");
@@ -31,6 +67,13 @@ test("help: search, anchors, clipboard, keyboard, accessibility and responsive l
       await page.waitForURL("**/#inline-document");
       assert.equal(await page.locator("#inline-document").evaluate(element => element.open), true);
       assert.equal(await page.locator(":focus").evaluate(element => element.tagName), "SUMMARY");
+
+      const inline = page.locator("#inline-document");
+      await inline.locator(".steps mark").first().waitFor();
+      const stepSize = await inline.locator(".steps").evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+      assert.ok(stepSize >= 17 && stepSize <= 18);
+      assert.equal(await records.locator("mark").count(), 0);
+      assert.match(await inline.ariaSnapshot(), /Копирай · Път към примерния PDF/);
 
       await page.getByRole("button", { name: "Копирай · Път към примерния PDF" }).click();
       await page.waitForFunction(() => document.getElementById("help-copy-status")?.textContent === "Копирано.");
@@ -44,6 +87,7 @@ test("help: search, anchors, clipboard, keyboard, accessibility and responsive l
       await query.fill("тема без съвпадение xyz");
       await page.waitForFunction(() => document.getElementById("help-search-status")?.textContent.includes("Няма намерени инструкции"));
       assert.equal(await page.getByRole("region", { name: "Резултати от търсенето" }).count(), 0);
+      assert.equal(await page.locator("mark").count(), 0);
 
       await page.getByRole("navigation", { name: "Категории" }).getByRole("link", { name: "Маршрути и GPX" }).click();
       await page.waitForURL("**/#routes");

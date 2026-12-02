@@ -91,6 +91,10 @@ const tools = [cms, { ...repository, label: "GitHub" }, { ...cloudflare, label: 
                       <h3>{instruction.title}</h3>
                     </summary>
                     <div class="instruction-body">
+                      <div class="instruction-nav">
+                        <a href={"#" + section.id}>{section.title}</a>
+                        <a class="back-to-search" href="#help-query" hidden>Към търсенето</a>
+                      </div>
                       <p class="instruction-summary">{instruction.summary}</p>
                       <p class="start"><strong>Започни от</strong> <a href={instruction.start.href}>{instruction.start.label}</a></p>
                       <p><strong>Подготви</strong> {instruction.prepare}</p>

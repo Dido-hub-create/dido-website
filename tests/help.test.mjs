@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareHelpSearch, searchHelp } from "../src/help/search.mjs";
+import { createHelpHighlighter, prepareHelpSearch, searchHelp } from "../src/help/search.mjs";
 
 const html = readFileSync("dist/help/index.html", "utf8");
 const indexJson = html.match(/<script[^>]+id="help-index"[^>]*>([\s\S]*?)<\/script>/)?.[1];
@@ -21,7 +21,7 @@ test("help is a standalone Bulgarian guide with reachable, unique categories and
   const categories = [...html.matchAll(/<section class="guide-section" id="([^"]+)"/g)];
   const instructions = [...html.matchAll(/<details class="instruction" id="([^"]+)"[^>]*>([\s\S]*?)<\/details>/g)];
   assert.equal(categories.length, 10);
-  assert.ok(instructions.length >= 30);
+  assert.equal(instructions.length, 46);
   assert.deepEqual(instructions.map(([, id]) => id), documents.map(({ id }) => id));
   for (const [, id, content] of instructions) {
     for (const requirement of ["Започни от", "Подготви", "Запазване", "Проверка", "Чести грешки"]) {
@@ -48,6 +48,9 @@ test("help search ranks questions, aliases, formats, and errors without an exact
     ["откъде да взема адрес на документ", "document-address"],
     ["pdf линк не работи", "pdf-broken"],
     ["Configuration: Invalid", "cms-invalid"],
+    ["Configuration Invalid", "cms-invalid"],
+    ["лични рекорди", "records-edit"],
+    ["как да добавя PDF", "inline-document"],
     ["не виждам редакторите", "missing-editors"],
     ["не виждам маркиран текст", "text-selection"],
     ["как да кача GPX", "route-create"],
@@ -72,4 +75,19 @@ test("DIDO navigation and the public search index do not include the guide", () 
   const publicSearch = JSON.parse(readFileSync("dist/search-index.json", "utf8"));
   assert.ok(publicSearch.documents.length > 0);
   assert.ok(publicSearch.documents.every(document => !document.url.startsWith("/help/")));
+});
+
+test("highlight ranges keep the original spelling, prefer literal phrases, and avoid weak matches", () => {
+  const highlights = (query, text) => createHelpHighlighter(query)(text)
+    .map(({ start, end }) => text.slice(start, end));
+  assert.deepEqual(highlights("лични рекорди?", "Провери „Лични рекорди“ и личния рекорд."),
+    ["Лични рекорди", "личния", "рекорд"]);
+  assert.deepEqual(highlights("Configuration Invalid", "Pages CMS: Configuration: Invalid."),
+    ["Configuration", "Invalid"]);
+  assert.deepEqual(highlights("Configuration: Invalid", "Pages CMS: Configuration: Invalid."),
+    ["Configuration: Invalid"]);
+  assert.deepEqual(highlights("верижка PDF", "Линк, PDF и pdfx"), ["Линк", "PDF"]);
+  assert.deepEqual(highlights("как да добавя PDF", "Нов запис. Прикачи PDF."), ["PDF"]);
+  assert.deepEqual(highlights("документ", "Документацията описва файлове."), ["файлове"]);
+  assert.deepEqual(highlights("", "PDF"), []);
 });

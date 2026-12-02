@@ -4,9 +4,9 @@ function normalizeSearch(value) {
 }
 
 const aliases = [
-  ["линк", "връзка", "връзки", "адрес", "адреса", "url", "link", "верижка", "верига"],
+  ["линк", "линкът", "връзка", "връзката", "връзки", "адрес", "адреса", "url", "link", "верижка", "верига"],
   ["снимка", "снимката", "снимки", "изображение", "изображения", "фото"],
-  ["документ", "документа", "документи", "файл", "файла", "файлове"],
+  ["документ", "документа", "документът", "документи", "документите", "файл", "файла", "файлът", "файлове", "файловете"],
   ["прикача", "прикачвам", "прикачване", "прикачен", "прикачени", "прикачи"],
   ["кача", "качи", "качва", "качване", "качен", "upload"],
   ["публикация", "публикацията", "публикации", "статия", "статията", "статии", "пост"],
@@ -33,6 +33,7 @@ const aliases = [
 ];
 const equivalent = new Map(aliases.flatMap(group => group.map(word => [normalizeSearch(word), normalizeSearch(group[0])])));
 const weights = [36, 20, 10, 4];
+const relatedActions = new Map([["добавя", ["прикача", "вмъкна"]]]);
 const stop = new Set("как какво къде откъде защо кога да се си ми му я го не ли на в във по за към от със с и или до при след когато ако аз мога може имам трябва ще а е са това тази този един искам правя направя".split(" ").map(normalizeSearch));
 
 function words(value) {
@@ -58,6 +59,8 @@ export function searchHelp(index, query, limit = 8) {
     const scores = tokens.map(token => {
       return Math.max(...entry.fields.map((field, position) => {
         if (field.includes(token)) return weights[position];
+        const related = relatedActions.get(token);
+        if (related?.some(word => field.includes(word))) return weights[position] / 2;
         return token.length >= 4 && field.some(value => value.startsWith(token))
           ? weights[position] / 2 : 0;
       }));
@@ -71,4 +74,57 @@ export function searchHelp(index, query, limit = 8) {
     return [{ entry, score }];
   }).sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title, "bg"))
     .slice(0, limit).map(({ entry }) => entry);
+}
+
+// The search index also groups loosely related verbs. Only unambiguous groups
+// are suitable for highlighting text as an equivalent of the query.
+const highlightAliases = new Set([
+  "линк", "снимка", "документ", "прикача", "кача", "публикация", "вмъкна",
+  "вход", "избор", "водеща", "лого", "портрет", "личен", "рекорд",
+  "надпис", "маршрут", "запазя", "invalid",
+]);
+
+/** @param {string} query */
+export function createHelpHighlighter(query) {
+  const phrase = query.slice(0, 160).trim();
+  const exactWords = new Set(normalizeSearch(phrase).split(" ").filter(word => word.length > 1 && !stop.has(word)));
+  const groups = new Set(Array.from(exactWords, word => equivalent.get(word)));
+  /** @param {string} text */
+  const tokenize = text => Array.from(text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu));
+  const phraseTokens = tokenize(phrase);
+  const phraseLength = phraseTokens.length;
+  const lastPhraseToken = phraseTokens.at(-1);
+  const literalPhrase = lastPhraseToken
+    ? phrase.slice(phraseTokens[0].index, lastPhraseToken.index + lastPhraseToken[0].length)
+    : "";
+  /** @param {string} text */
+  const literal = text => text.normalize("NFC").toLocaleLowerCase("bg").replace(/\s+/gu, " ");
+
+  /** @param {string} text */
+  function rangesForText(text) {
+    if (!exactWords.size) return [];
+    const tokens = tokenize(text);
+    const ranges = [];
+    for (let position = 0; position < tokens.length; position++) {
+      const match = tokens[position];
+      const start = match.index;
+      const end = start + match[0].length;
+      const last = tokens[position + phraseLength - 1];
+      if (phraseLength > 1 && last) {
+        const phraseEnd = last.index + last[0].length;
+        if (literal(text.slice(start, phraseEnd)) === literal(literalPhrase)) {
+          ranges.push({ start, end: phraseEnd });
+          position += phraseLength - 1;
+          continue;
+        }
+      }
+      const word = normalizeSearch(match[0]);
+      const group = equivalent.get(word);
+      if (exactWords.has(word) || (highlightAliases.has(group) && groups.has(group))) {
+        ranges.push({ start, end });
+      }
+    }
+    return ranges;
+  }
+  return rangesForText;
 }

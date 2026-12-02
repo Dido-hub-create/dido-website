@@ -72,7 +72,7 @@ button { cursor: pointer; }
 #help-search { max-width: 690px; margin-top: 1.6rem; }
 #help-search label {
   display: block;
-  font-size: .92rem;
+  font-size: 1rem;
   font-weight: 800;
   margin-bottom: .42rem;
 }
@@ -139,7 +139,7 @@ button { cursor: pointer; }
   padding: .55rem 5px;
 }
 .guide-sidebar h2 {
-  font-size: .91rem;
+  font-size: 1rem;
   font-weight: 800;
   margin-bottom: .45rem;
 }
@@ -148,7 +148,7 @@ button { cursor: pointer; }
   display: block;
   padding: .32rem .3rem;
   border-radius: 5px;
-  font-size: .91rem;
+  font-size: 1rem;
 }
 .guide-sidebar a:hover { background: var(--hover); }
 .tool-links {
@@ -163,7 +163,7 @@ button { cursor: pointer; }
   border-radius: 5px;
   background: #edf3fa;
   color: var(--muted);
-  font-size: .9rem;
+  font-size: .98rem;
 }
 .guide-section { margin-bottom: 2.5rem; scroll-margin-top: 1rem; }
 .guide-section:target h2 { color: var(--link); }
@@ -216,7 +216,19 @@ button { cursor: pointer; }
   font-weight: 800;
   line-height: 1.35;
 }
-.instruction-body { padding: 1rem; overflow-wrap: anywhere; }
+.instruction-body { padding: 1rem; overflow-wrap: anywhere; font-size: 1.1rem; }
+.instruction-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .25rem .75rem;
+  margin-bottom: .75rem;
+  font-size: .95rem;
+  font-weight: 750;
+}
+.instruction-nav a { padding-block: .22rem; }
+mark { background: #fff0a3; color: #242012; border-radius: .12em; }
 .instruction-body p + p { margin-top: .6rem; }
 .instruction-summary { color: var(--muted); }
 .start a { margin-left: .25rem; }
@@ -230,19 +242,19 @@ button { cursor: pointer; }
   padding: .75rem;
   border-radius: 8px;
   background: var(--canvas);
-  font-size: .92rem;
+  font-size: 1rem;
 }
 .checks dt { font-weight: 800; }
 .related {
   margin-top: .8rem;
   padding-left: 1.5rem;
-  font-size: .9rem;
+  font-size: .98rem;
 }
 .related a { display: inline-block; padding-block: .16rem; }
 .back {
   display: inline-block;
   margin-top: .65rem;
-  font-size: .87rem;
+  font-size: .98rem;
   font-weight: 750;
 }
 .copy {
@@ -258,7 +270,7 @@ button { cursor: pointer; }
 .copy-label {
   display: block;
   color: var(--muted);
-  font-size: .83rem;
+  font-size: .94rem;
   font-weight: 750;
 }
 .copy code { font-size: .88rem; }
@@ -269,7 +281,7 @@ button { cursor: pointer; }
   border-radius: 6px;
   background: var(--paper);
   color: var(--ink);
-  font-size: .9rem;
+  font-size: .98rem;
   font-weight: 800;
 }
 .copy-button:hover { background: var(--hover); }
@@ -313,8 +325,8 @@ button { cursor: pointer; }
 }
 .results a:hover, .results a:focus-visible { background: var(--hover); }
 .results strong { text-decoration: underline; }
-.results a span { color: var(--muted); font-size: .89rem; }
-.results .result-section { font-weight: 800; font-size: .78rem; }
+.results a span { color: var(--muted); font-size: 1rem; }
+.results .result-section { font-weight: 800; font-size: .89rem; }
 .footer { background: var(--paper); border-top: 1px solid var(--line); }
 .footer-inner {
   padding-block: 1.1rem;
@@ -347,6 +359,7 @@ button { cursor: pointer; }
   .notice { margin-bottom: 1.25rem; }
 }
 @media (max-width: 500px) {
+  .instruction-body { font-size: 1.0625rem; }
   .search-controls button { padding-inline: .7rem; }
   .checks { grid-template-columns: 1fr; gap: .15rem; }
   .checks dd + dt { margin-top: .4rem; }

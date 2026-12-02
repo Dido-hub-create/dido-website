@@ -1,4 +1,4 @@
-import { prepareHelpSearch, searchHelp } from "./search.mjs";
+import { createHelpHighlighter, prepareHelpSearch, searchHelp } from "./search.mjs";
 
 const form = document.querySelector<HTMLFormElement>("#help-search")!;
 const input = document.querySelector<HTMLInputElement>("#help-query")!;
@@ -7,10 +7,60 @@ const list = document.querySelector<HTMLUListElement>("#help-result-list")!;
 const status = document.querySelector<HTMLElement>("#help-search-status")!;
 const index = prepareHelpSearch(JSON.parse(document.querySelector("#help-index")!.textContent ?? "[]"));
 
+const instructionMarks = new Set<HTMLElement>();
+const highlightedInstructions = new Set<HTMLDetailsElement>();
+let matchedIds = new Set<string>();
+let findRanges = createHelpHighlighter("");
+
+function markText(node: Text, marks?: Set<HTMLElement>) {
+  const text = node.data;
+  const ranges = findRanges(text);
+  if (!ranges.length) return;
+  const replacement = document.createDocumentFragment();
+  let end = 0;
+  for (const range of ranges) {
+    replacement.append(text.slice(end, range.start));
+    const mark = document.createElement("mark");
+    mark.textContent = text.slice(range.start, range.end);
+    replacement.append(mark);
+    marks?.add(mark);
+    end = range.end;
+  }
+  replacement.append(text.slice(end));
+  node.replaceWith(replacement);
+}
+
+function clearInstructionMarks() {
+  const parents = new Set<Node>();
+  for (const mark of instructionMarks) {
+    if (mark.parentNode) parents.add(mark.parentNode);
+    mark.replaceWith(document.createTextNode(mark.textContent ?? ""));
+  }
+  for (const parent of parents) parent.normalize();
+  instructionMarks.clear();
+  highlightedInstructions.clear();
+  matchedIds.clear();
+}
+
+function highlightInstruction(instruction: HTMLDetailsElement) {
+  if (!instruction.open || !matchedIds.has(instruction.id) || highlightedInstructions.has(instruction)) return;
+  highlightedInstructions.add(instruction);
+  const walker = document.createTreeWalker(instruction, NodeFilter.SHOW_TEXT, {
+    acceptNode: node => node.parentElement?.closest(".copy, .instruction-nav")
+      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  const nodes: Text[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  for (const node of nodes) markText(node, instructionMarks);
+}
+
 function updateResults() {
+  clearInstructionMarks();
   const query = input.value.trim();
+  findRanges = createHelpHighlighter(query);
   list.replaceChildren();
   const matches = query ? searchHelp(index, query) : [];
+  matchedIds = new Set(matches.map(match => match.id));
   results.hidden = !matches.length;
   status.textContent = !query ? "" : matches.length
     ? (matches.length === 1 ? "1 намерена инструкция" : `${matches.length} намерени инструкции`)
@@ -23,20 +73,34 @@ function updateResults() {
     const section = document.createElement("span");
     const summary = document.createElement("span");
     link.href = "#" + match.id;
-    title.textContent = match.title;
+    const titleText = document.createTextNode(match.title);
+    title.append(titleText);
+    markText(titleText);
     section.className = "result-section";
     section.textContent = match.section;
-    summary.textContent = match.summary;
+    const summaryText = document.createTextNode(match.summary);
+    summary.append(summaryText);
+    markText(summaryText);
     link.append(section, title, summary);
     item.append(link);
     list.append(item);
   }
+  for (const instruction of instructions) highlightInstruction(instruction);
 }
 
+const instructions = document.querySelectorAll<HTMLDetailsElement>(".instruction");
+for (const instruction of instructions) {
+  instruction.addEventListener("toggle", () => highlightInstruction(instruction));
+}
+for (const link of document.querySelectorAll<HTMLElement>(".back-to-search")) link.hidden = false;
 form.hidden = false;
 let searchTimer: number;
 input.addEventListener("input", () => {
   window.clearTimeout(searchTimer);
+  clearInstructionMarks();
+  list.replaceChildren();
+  results.hidden = true;
+  status.textContent = "";
   searchTimer = window.setTimeout(updateResults, 160);
 });
 form.addEventListener("submit", event => {
@@ -48,11 +112,17 @@ form.addEventListener("submit", event => {
 
 function followFragment(focus: boolean) {
   const id = location.hash.slice(1);
+  if (id === input.id) {
+    if (focus) input.focus({ preventScroll: true });
+    form.scrollIntoView();
+    return;
+  }
   const target = document.getElementById(id);
   if (!target || (!target.matches(".instruction, .guide-section") && id !== "help-top" && id !== "help-categories")) return;
   let control: HTMLElement | null = target;
   if (target instanceof HTMLDetailsElement) {
     target.open = true;
+    highlightInstruction(target);
     control = target.querySelector("summary");
   } else if (id === "help-top") {
     control = target.querySelector(".brand");
